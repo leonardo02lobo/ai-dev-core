@@ -1,39 +1,43 @@
 # ai-dev-core
 
-Repositorio genérico para incrustar todo tu ecosistema de desarrollo asistido por IA (OpenSpec, Graphify, codebase-memory-mcp, Cyber-Neo/SAST/SCA, Playwright MCP, agentes por rol y orquestación multi-repo) dentro de Docker y una única fuente de verdad reutilizable.
+Repositorio genérico para incrustar todo tu ecosistema de desarrollo asistido por IA (**OpenSpec**, **Graphify**, **codebase-memory-mcp**, **Cyber-Neo / Semgrep / Trivy / Gitleaks**, **Playwright MCP**, **skills de arquitectura con Mermaid**, **agentes por rol** y **orquestación multi-repo**) dentro de Docker y una única fuente de verdad reutilizable.
 
-El objetivo es que en cada proyecto nuevo **solo tengas que instalar o elegir el lenguaje de programación** y ejecutar `ai-init`, sin volver a copiar `.claude/`, `.agents/`, `.codex/`, skills ni herramientas de análisis.
+El objetivo es que en cada proyecto nuevo **solo tengas que instalar o elegir el lenguaje de programación** y arrancar con `/opsx:explore`, sin volver a copiar `.claude/`, `.agents/`, `.codex/`, skills ni herramientas de análisis.
 
 ## Estructura
 
 ```text
 ai-dev-core/
+├── bin/
+│   └── ai-dev-core.js          # CLI instalable vía npm/npx desde GitHub
+├── package.json                # Paquete @leonardo02lobo/ai-dev-core
 ├── docker/
 │   ├── Dockerfile.ai-core      # Imagen base agnóstica al lenguaje con todo el stack IA
-│   ├── Dockerfile.python       # Ejemplo: ai-core + Python/uv/pytest/ruff
-│   ├── Dockerfile.node         # Ejemplo: ai-core + Node/pnpm
+│   ├── Dockerfile.python       # Ejemplo: ai-core + Python/uv/ruff/pytest/mypy
+│   ├── Dockerfile.node         # Ejemplo: ai-core + Node/pnpm/TypeScript
 │   ├── Dockerfile.java         # Ejemplo: ai-core + JDK 17/Maven
 │   └── docker-compose.base.yml # Compose genérico para montar cualquier repo en /workspace
 ├── core/
-│   ├── skills/                 # Skills consolidados por categoría
+│   ├── skills/                 # Skills consolidados por categoría (23 skills)
 │   │   ├── architecture/       # architecture-planning (Mermaid + diseño)
 │   │   ├── workflow/           # openspec-*, opsx/, multi-agent-orchestration
 │   │   ├── intelligence/       # graphify, codebase-memory
 │   │   ├── security/           # cyber-neo, security-audit-planning
-│   │   ├── frontend/           # frontend-architecture, frontend-design, web-quality-audit
+│   │   ├── frontend/           # frontend-architecture, frontend-design, web-quality-audit, a11y, seo, etc.
 │   │   ├── backend/            # backend-architecture, backend-patterns
 │   │   └── qa/                 # qa-e2e-planning
-│   ├── agents/                 # Agentes genéricos parametrizados (.md y compilables a .toml)
+│   ├── agents/                 # Agentes genéricos (.md y compilables a .toml)
 │   ├── hooks/                  # Hooks portables (cbm-*)
-│   ├── mcp/                    # Configuraciones MCP base (codebase-memory, playwright)
-│   └── orchestration/          # Plantillas de coordinación multi-repo (CONTRACT, BOARD, scripts)
+│   ├── mcp/                    # Configuraciones MCP (mcp.base.json, mcp.e2e.json)
+│   └── orchestration/          # Plantillas multi-repo (CONTRACT, BOARD, agent-prompt)
 ├── templates/
 │   ├── CLAUDE.template.md      # Plantilla corta de proyecto
 │   ├── AGENTS.template.md      # Plantilla estándar AGENTS.md
 │   └── devcontainer.json       # Soporte opcional para VS Code / Cursor Dev Containers
 └── scripts/
     ├── ai-init.sh              # Inicializa cualquier proyecto desde core/
-    └── ai-sync.sh              # Sincroniza/compila agentes .md -> .toml (Codex)
+    ├── ai-sync.sh              # Sincroniza/compila agentes .md -> .toml (Codex)
+    └── bootstrap.sh            # Convierte un clone en un proyecto nuevo (--fresh-git)
 ```
 
 ## Uso rápido desde GitHub
@@ -65,15 +69,40 @@ npm install astro
 
 Después abre tu agente de IA y arranca directamente con `/opsx:explore` (la IA detectará el stack y elegirá los skills y arquitectura adecuados; los flags `--profile` y `--lang` son opcionales).
 
-### Construir la imagen base de Docker (opcional)
+## Workflow del sistema
+
+```mermaid
+flowchart TD
+    A["1. ai-dev-core init / bootstrap.sh<br/>Monta skills, agentes, hooks, MCP y .toml"] --> B["2. Descubrimiento<br/>codebase-memory-mcp + graphify"]
+    B --> C["3. Propuesta y Arquitectura (/opsx:propose)<br/>openspec/changes/ + Mermaid + design.md"]
+    C --> D["4. Implementación (/opsx:apply)<br/>backend-architecture / frontend-architecture"]
+    D --> E["5. QA y Seguridad<br/>qa-e2e-planning + /cyber-neo (semgrep, trivy, gitleaks)"]
+    E -->|Hallazgos| D
+    E -->|Todo en verde| F["6. PR + Merge + /opsx:archive<br/>Actualiza openspec/specs/"]
+```
+
+## Convenciones de Git
+
+- Prohibido hacer commit o push directo a `main` / `master`.
+- Toda rama de trabajo debe usar prefijo según el tipo de cambio:
+  - `feature/<nombre>` — nuevas funcionalidades
+  - `fixes/<nombre>` — corrección de errores
+  - `docs/<nombre>` — documentación
+  - `refactor/<nombre>` — refactorización sin cambio funcional
+  - `chore/<nombre>` — mantenimiento, dependencias o tooling
+  - `hotfix/<nombre>` — parche urgente en producción
+
+## Uso con Docker
+
+### Construir la imagen base de IA
 
 ```bash
 docker build -f docker/Dockerfile.ai-core -t ai-dev-core:latest .
 ```
 
-### 2. Usar en cualquier proyecto (solo agregas el lenguaje)
+### Extender en cualquier proyecto (solo agregas el lenguaje)
 
-En el `Dockerfile` de tu proyecto (o usando `docker/Dockerfile.python`, `Dockerfile.node`, `Dockerfile.java`):
+En el `Dockerfile` de tu proyecto (o usando `docker/Dockerfile.python`, `docker/Dockerfile.node`, `docker/Dockerfile.java`):
 
 ```dockerfile
 FROM ai-dev-core:latest
@@ -86,23 +115,12 @@ O levantar el entorno IA sobre cualquier repositorio existente:
 PROJECT_DIR=/ruta/a/tu/proyecto docker compose -f docker/docker-compose.base.yml run --rm ai
 ```
 
-### 3. Inicializar un proyecto con perfiles (`ai-init`)
+## Perfiles opcionales (`ai-init`)
 
-Dentro del contenedor (o en el host enlazando `scripts/ai-init.sh`):
+Si ejecutas `ai-init` (o `ai-dev-core init`) **sin flags**, se cargan todos los skills y agentes por defecto para que la IA decida según el stack. Si prefieres un subconjunto mínimo, puedes pasar `--profile`:
 
-```bash
-# Base universal (openspec + graphify + codebase-memory + cyber-neo + hooks + CLAUDE.md/AGENTS.md)
-ai-init /ruta/a/tu/proyecto
-
-# Con perfiles adicionales según el tipo de proyecto:
-ai-init /ruta/a/tu/proyecto --profile web --profile e2e
-ai-init /ruta/a/tu/proyecto --profile backend --profile multi-repo
-```
-
-Perfiles disponibles:
-- `base` (siempre activo): `openspec`, `graphify`, `codebase-memory`, `cyber-neo`, hooks `cbm-*`, `mcp.base.json`.
-- `web`: skills de diseño/calidad web y agente `frontend-dev`.
-- `backend`: patrones backend y agente `backend-dev`.
-- `e2e`: Playwright MCP y agentes `qa-e2e` / `playwright-*`.
-- `security`: agente `security-auditor`.
-- `multi-repo`: `orchestration/` (`CONTRACT.md`, `BOARD.md`, scripts de changes).
+- `web`: skills de diseño/calidad web (`frontend-architecture`, `frontend-design`, `web-quality-audit`, `accessibility`, `seo`, `performance`, `core-web-vitals`, `best-practices`) y `frontend-dev`.
+- `backend`: `backend-architecture`, `backend-patterns` y `backend-dev`.
+- `e2e`: `qa-e2e-planning`, `qa-e2e` y `mcp.e2e.json` (Playwright MCP).
+- `security`: `security-auditor` (además de `cyber-neo` y `security-audit-planning` incluidos en la base).
+- `multi-repo`: `multi-agent-orchestration` y carpeta `orchestration/` (`CONTRACT.md`, `BOARD.md`, `agent-prompt.template.md`).
