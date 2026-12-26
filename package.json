@@ -1,0 +1,26 @@
+{
+  "name": "@leonardo02lobo/ai-dev-core",
+  "version": "1.0.0",
+  "description": "Language-agnostic AI development core (OpenSpec, Graphify, codebase-memory-mcp, Cyber-Neo, Mermaid skills & Docker)",
+  "bin": {
+    "ai-dev-core": "./bin/ai-dev-core.js"
+  },
+  "files": [
+    "bin",
+    "core",
+    "docker",
+    "scripts",
+    "templates",
+    "README.md"
+  ],
+  "keywords": [
+    "ai",
+    "openspec",
+    "claude",
+    "codex",
+    "docker",
+    "skills",
+    "agents"
+  ],
+  "license": "MIT"
+}
