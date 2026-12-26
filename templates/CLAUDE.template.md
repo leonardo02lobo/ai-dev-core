@@ -13,6 +13,7 @@
 ## Convenciones del Proyecto
 
 - Comunicación y artefactos en español; código e identificadores en inglés.
+- Git: trabaja en ramas `feature/`, `fixes/`, `docs/`, `refactor/`, `chore/` o `hotfix/` (sin commits directos a `main`/`master`).
 - Flujo de cambios con **OpenSpec**: `/opsx:propose` → `/opsx:apply` → `openspec archive`.
 - Exploración de código: priorizar `codebase-memory-mcp` (`search_graph`, `trace_path`, `get_code_snippet`) y `/graphify` antes de grepear a ciegas.
 - Auditoría de seguridad bajo demanda: `/cyber-neo .`.

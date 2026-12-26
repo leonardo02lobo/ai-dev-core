@@ -16,5 +16,11 @@
 
 ## 3. Convenciones de Git y Changes
 
-- Rama por change: `<user>/<change-name>`
-- Flujo: `openspec propose` -> implementación -> verificación -> `openspec archive`
+- Nomenclatura de ramas:
+  - `feature/<change-name>` — nuevas funcionalidades
+  - `fixes/<change-name>` — corrección de errores
+  - `docs/<change-name>` — documentación
+  - `refactor/<change-name>` — refactorizaciones sin cambio funcional
+  - `chore/<change-name>` — mantenimiento, dependencias o tooling
+  - `hotfix/<change-name>` — correcciones urgentes en producción
+- Flujo: `openspec propose` -> implementación -> verificación -> PR -> `openspec archive`
