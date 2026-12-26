@@ -1,0 +1,7 @@
+# Ejemplo: Proyecto Node / TypeScript / Web sobre ai-dev-core
+FROM ai-dev-core:latest
+
+RUN npm install -g pnpm typescript \
+    && npm cache clean --force
+
+WORKDIR /workspace

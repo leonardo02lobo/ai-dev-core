@@ -1,0 +1,92 @@
+# syntax=docker/dockerfile:1
+FROM ubuntu:24.04
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG OPENSPEC_VERSION=1.6.0
+ARG CBM_VERSION=0.9.0
+ARG GITLEAKS_VERSION=8.24.2
+ARG TRIVY_VERSION=0.60.0
+
+LABEL org.opencontainers.image.title="ai-dev-core" \
+      org.opencontainers.image.description="Language-agnostic AI development environment (OpenSpec, Graphify, codebase-memory-mcp, Semgrep, Trivy, Gitleaks, AI CLIs)"
+
+# 1. Herramientas base del sistema y utilidades de búsqueda/git
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bash \
+    ca-certificates \
+    curl \
+    fd-find \
+    git \
+    gnupg \
+    jq \
+    openssh-client \
+    python3 \
+    python3-pip \
+    python3-venv \
+    ripgrep \
+    tar \
+    unzip \
+    xz-utils \
+    && ln -sf /usr/bin/fdfind /usr/local/bin/fd \
+    && rm -rf /var/lib/apt/lists/*
+
+# 2. GitHub CLI (gh)
+RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+      | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+      > /etc/apt/sources.list.d/github-cli.list \
+    && apt-get update && apt-get install -y --no-install-recommends gh \
+    && rm -rf /var/lib/apt/lists/*
+
+# 3. Node.js 22 LTS (requerido para OpenSpec, Playwright MCP y CLIs de IA)
+RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+# 4. uv (gestor rápido para herramientas Python aisladas: graphify, semgrep)
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+
+ENV UV_TOOL_BIN_DIR=/usr/local/bin \
+    UV_TOOL_DIR=/opt/uv-tools \
+    PATH="/usr/local/bin:${PATH}"
+
+# 5. Herramientas IA globales: OpenSpec, Graphify, Semgrep
+RUN npm install -g "@fission-ai/openspec@${OPENSPEC_VERSION}" \
+    && uv tool install graphifyy \
+    && uv tool install semgrep \
+    && npm cache clean --force
+
+# 6. Binarios de seguridad y grafo: Trivy, Gitleaks, codebase-memory-mcp
+RUN ARCH="$(dpkg --print-architecture)" \
+    && case "${ARCH}" in \
+         amd64) GO_ARCH="amd64"; TRIVY_ARCH="64bit"; CBM_ARCH="x86_64" ;; \
+         arm64) GO_ARCH="arm64"; TRIVY_ARCH="ARM64"; CBM_ARCH="arm64" ;; \
+         *) echo "Unsupported arch: ${ARCH}" && exit 1 ;; \
+       esac \
+    && curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${GO_ARCH}.tar.gz" \
+       | tar -xz -C /usr/local/bin gitleaks \
+    && curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-${TRIVY_ARCH}.tar.gz" \
+       | tar -xz -C /usr/local/bin trivy \
+    && (curl -fsSL "https://github.com/DeusData/codebase-memory-mcp/releases/download/v${CBM_VERSION}/codebase-memory-mcp-linux-${CBM_ARCH}.tar.gz" \
+       | tar -xz -C /usr/local/bin codebase-memory-mcp || true)
+
+# 7. Incrustar el núcleo de skills, agentes, hooks, MCPs y scripts
+COPY core/ /opt/ai-dev-core/core/
+COPY templates/ /opt/ai-dev-core/templates/
+COPY scripts/ /opt/ai-dev-core/scripts/
+
+RUN chmod +x /opt/ai-dev-core/scripts/*.sh /opt/ai-dev-core/core/hooks/* \
+    && ln -sf /opt/ai-dev-core/scripts/ai-init.sh /usr/local/bin/ai-init \
+    && ln -sf /opt/ai-dev-core/scripts/ai-sync.sh /usr/local/bin/ai-sync
+
+# 8. Configuración global por defecto para Claude / Codex dentro del contenedor
+RUN mkdir -p /root/.claude /root/.codex \
+    && ln -sfn /opt/ai-dev-core/core/hooks /root/.claude/hooks \
+    && ln -sfn /opt/ai-dev-core/core/mcp/mcp.base.json /root/.claude/.mcp.json \
+    && cp /opt/ai-dev-core/templates/AGENTS.template.md /root/.codex/AGENTS.md
+
+ENV AI_DEV_CORE_HOME=/opt/ai-dev-core
+WORKDIR /workspace
+
+CMD ["/bin/bash"]

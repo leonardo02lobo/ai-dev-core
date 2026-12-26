@@ -1,0 +1,23 @@
+services:
+  ai:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ai-core
+    image: ai-dev-core:latest
+    container_name: ai-dev-workspace
+    working_dir: /workspace
+    stdin_open: true
+    tty: true
+    volumes:
+      - ${PROJECT_DIR:-.}:/workspace
+      - ai_uv_cache:/root/.cache/uv
+      - ai_npm_cache:/root/.npm
+    environment:
+      - AI_DEV_CORE_HOME=/opt/ai-dev-core
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+
+volumes:
+  ai_uv_cache:
+  ai_npm_cache:

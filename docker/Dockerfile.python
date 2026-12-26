@@ -1,0 +1,10 @@
+# Ejemplo: Proyecto Python sobre ai-dev-core
+FROM ai-dev-core:latest
+
+ARG PYTHON_TOOLS="ruff pytest mypy"
+
+RUN uv tool install ruff \
+    && uv tool install pytest \
+    && uv tool install mypy
+
+WORKDIR /workspace

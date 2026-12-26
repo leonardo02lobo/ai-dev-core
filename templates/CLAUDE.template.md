@@ -1,0 +1,18 @@
+# {{PROJECT_NAME}} — CLAUDE.md
+
+> Contexto específico del proyecto. El ecosistema de IA (OpenSpec, Graphify, codebase-memory-mcp, Cyber-Neo) proviene de `ai-dev-core`.
+
+## Stack y Comandos
+
+- **Lenguaje / Framework:** (completar)
+- **Dev:** `(completar)`
+- **Test:** `(completar)`
+- **Lint / Typecheck:** `(completar)`
+- **Build:** `(completar)`
+
+## Convenciones del Proyecto
+
+- Comunicación y artefactos en español; código e identificadores en inglés.
+- Flujo de cambios con **OpenSpec**: `/opsx:propose` → `/opsx:apply` → `openspec archive`.
+- Exploración de código: priorizar `codebase-memory-mcp` (`search_graph`, `trace_path`, `get_code_snippet`) y `/graphify` antes de grepear a ciegas.
+- Auditoría de seguridad bajo demanda: `/cyber-neo .`.
