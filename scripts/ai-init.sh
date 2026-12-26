@@ -65,7 +65,20 @@ link_or_copy "$CORE_ROOT/core/agents/architect.md" "$TARGET_DIR/.claude/agents/a
 
 MCP_SRC="$CORE_ROOT/core/mcp/mcp.base.json"
 
-# 2. Perfiles opcionales
+# Si no se especifican perfiles, activar todos los skills y agentes para que la IA decida según el stack
+if [[ ${#PROFILES[@]} -eq 0 ]]; then
+  PROFILES=("web" "backend" "security")
+  link_or_copy "$CORE_ROOT/core/skills/qa/qa-e2e-planning" "$TARGET_DIR/.claude/skills/qa-e2e-planning"
+  link_or_copy "$CORE_ROOT/core/skills/qa/qa-e2e-planning" "$TARGET_DIR/.agents/skills/qa-e2e-planning"
+  link_or_copy "$CORE_ROOT/core/agents/qa-e2e.md" "$TARGET_DIR/.claude/agents/qa-e2e.md"
+  link_or_copy "$CORE_ROOT/core/skills/workflow/multi-agent-orchestration" "$TARGET_DIR/.claude/skills/multi-agent-orchestration"
+  link_or_copy "$CORE_ROOT/core/skills/workflow/multi-agent-orchestration" "$TARGET_DIR/.agents/skills/multi-agent-orchestration"
+  if ls "$TARGET_DIR"/playwright.config.* >/dev/null 2>&1; then
+    MCP_SRC="$CORE_ROOT/core/mcp/mcp.e2e.json"
+  fi
+fi
+
+# 2. Perfiles (por defecto todos, o los elegidos explícitamente)
 for profile in "${PROFILES[@]}"; do
   case "$profile" in
     web)

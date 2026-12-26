@@ -51,7 +51,7 @@ Luego, en cualquier carpeta nueva:
 ```bash
 mkdir mi-app && cd mi-app
 npm init -y && npm install astro        # o uv init / python3 -m venv .venv
-ai-dev-core init --profile web          # monta OpenSpec, Graphify, CBM, Cyber-Neo y skills
+ai-dev-core init                        # monta todos los skills/agentes y la IA decide según tu stack
 ```
 
 ### Opción B: Clonar como Starter y empezar a desarrollar ahí mismo
@@ -59,11 +59,11 @@ ai-dev-core init --profile web          # monta OpenSpec, Graphify, CBM, Cyber-N
 ```bash
 git clone https://github.com/leonardo02lobo/ai-dev-core.git mi-app
 cd mi-app
-./scripts/bootstrap.sh --lang node --profile web --fresh-git
+./scripts/bootstrap.sh --fresh-git
 npm install astro
 ```
 
-Después abre tu agente de IA y arranca directamente con `/opsx:explore`.
+Después abre tu agente de IA y arranca directamente con `/opsx:explore` (la IA detectará el stack y elegirá los skills y arquitectura adecuados; los flags `--profile` y `--lang` son opcionales).
 
 ### Construir la imagen base de Docker (opcional)
 
