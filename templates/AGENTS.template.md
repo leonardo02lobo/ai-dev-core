@@ -12,3 +12,13 @@
 ## Seguridad (`cyber-neo`)
 - No expongas secretos ni credenciales en código o logs.
 - Ejecuta `/cyber-neo .` (o `semgrep` / `trivy` / `gitleaks`) antes de cerrar cambios críticos.
+
+## Convenciones de Git
+- Prohibido hacer commit o push directo a `main` / `master`.
+- Usa siempre ramas con prefijo según el tipo de cambio:
+  - `feature/<nombre>` (nuevas funcionalidades)
+  - `fixes/<nombre>` (corrección de bugs)
+  - `docs/<nombre>` (documentación)
+  - `refactor/<nombre>` (refactorización)
+  - `chore/<nombre>` (mantenimiento, CI, dependencias)
+  - `hotfix/<nombre>` (parche urgente en producción)
