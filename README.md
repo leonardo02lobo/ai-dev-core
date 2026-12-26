@@ -36,9 +36,36 @@ ai-dev-core/
     └── ai-sync.sh              # Sincroniza/compila agentes .md -> .toml (Codex)
 ```
 
-## Uso rápido
+## Uso rápido desde GitHub
 
-### 1. Construir la imagen base de IA
+### Opción A: Como paquete CLI en cualquier proyecto nuevo o existente
+
+Instálalo una vez desde GitHub (o ejecútalo directo con `npx`):
+
+```bash
+npm install -g git+https://github.com/leonardo02lobo/ai-dev-core.git
+```
+
+Luego, en cualquier carpeta nueva:
+
+```bash
+mkdir mi-app && cd mi-app
+npm init -y && npm install astro        # o uv init / python3 -m venv .venv
+ai-dev-core init                        # monta todos los skills/agentes y la IA decide según tu stack
+```
+
+### Opción B: Clonar como Starter y empezar a desarrollar ahí mismo
+
+```bash
+git clone https://github.com/leonardo02lobo/ai-dev-core.git mi-app
+cd mi-app
+./scripts/bootstrap.sh --fresh-git
+npm install astro
+```
+
+Después abre tu agente de IA y arranca directamente con `/opsx:explore` (la IA detectará el stack y elegirá los skills y arquitectura adecuados; los flags `--profile` y `--lang` son opcionales).
+
+### Construir la imagen base de Docker (opcional)
 
 ```bash
 docker build -f docker/Dockerfile.ai-core -t ai-dev-core:latest .
