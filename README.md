@@ -18,12 +18,12 @@ ai-dev-core/
 │   ├── Dockerfile.java         # Ejemplo: ai-core + JDK 17/Maven
 │   └── docker-compose.base.yml # Compose genérico para montar cualquier repo en /workspace
 ├── core/
-│   ├── skills/                 # Skills consolidados por categoría (23 skills)
+│   ├── skills/                 # Skills consolidados por categoría (24 skills)
 │   │   ├── architecture/       # architecture-planning (Mermaid + diseño)
 │   │   ├── workflow/           # openspec-*, opsx/, multi-agent-orchestration
 │   │   ├── intelligence/       # graphify, codebase-memory
 │   │   ├── security/           # cyber-neo, security-audit-planning
-│   │   ├── frontend/           # frontend-architecture, frontend-design, web-quality-audit, a11y, seo, etc.
+│   │   ├── frontend/           # frontend-architecture, frontend-design, production-ui-rules, web-quality-audit, a11y, seo, etc.
 │   │   ├── backend/            # backend-architecture, backend-patterns
 │   │   └── qa/                 # qa-e2e-planning
 │   ├── agents/                 # Agentes genéricos (.md y compilables a .toml)
@@ -119,7 +119,7 @@ PROJECT_DIR=/ruta/a/tu/proyecto docker compose -f docker/docker-compose.base.yml
 
 Si ejecutas `ai-init` (o `ai-dev-core init`) **sin flags**, se cargan todos los skills y agentes por defecto para que la IA decida según el stack. Si prefieres un subconjunto mínimo, puedes pasar `--profile`:
 
-- `web`: skills de diseño/calidad web (`frontend-architecture`, `frontend-design`, `web-quality-audit`, `accessibility`, `seo`, `performance`, `core-web-vitals`, `best-practices`) y `frontend-dev`.
+- `web`: skills de diseño/calidad web (`frontend-architecture`, `frontend-design`, `production-ui-rules`, `web-quality-audit`, `accessibility`, `seo`, `performance`, `core-web-vitals`, `best-practices`) y `frontend-dev`.
 - `backend`: `backend-architecture`, `backend-patterns` y `backend-dev`.
 - `e2e`: `qa-e2e-planning`, `qa-e2e` y `mcp.e2e.json` (Playwright MCP).
 - `security`: `security-auditor` (además de `cyber-neo` y `security-audit-planning` incluidos en la base).

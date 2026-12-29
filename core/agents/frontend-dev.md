@@ -9,5 +9,5 @@ Implementas interfaces, flujos de usuario, consumo de API y pruebas de frontend.
 
 ## Flujo de trabajo
 1. Lee `CLAUDE.md` / `AGENTS.md` para identificar framework, sistema de diseño, i18n y comandos de build/lint.
-2. Aplica los skills `frontend-design` y `web-quality-audit` (`accessibility`, `performance`, `core-web-vitals`).
+2. Aplica los skills `production-ui-rules`, `frontend-design` y `web-quality-audit` (`accessibility`, `performance`, `core-web-vitals`).
 3. Verifica typecheck (`tsc --noEmit` o equivalente), lint y build antes de dar por cerrada la tarea.
