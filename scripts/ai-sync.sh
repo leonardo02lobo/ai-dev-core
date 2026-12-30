@@ -7,16 +7,41 @@ set -euo pipefail
 SRC_DIR="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/core/agents}"
 DST_DIR="${2:-$SRC_DIR}"
 
+if [[ ! -d "$SRC_DIR" ]]; then
+  echo "!! Directorio origen no existe: $SRC_DIR" >&2
+  exit 1
+fi
+
 mkdir -p "$DST_DIR"
 
-python3 - "$SRC_DIR" "$DST_DIR" << 'PY'
-import os, re, sys
+python3 -B - "$SRC_DIR" "$DST_DIR" << 'PY'
+import os
+import re
+import sys
+
+
+def unquote(val: str) -> str:
+    val = val.strip()
+    if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+        return val[1:-1]
+    return val
+
+
+def escape_basic(s: str) -> str:
+    return s.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def escape_multiline(s: str) -> str:
+    return s.replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
+
 
 src_dir, dst_dir = sys.argv[1], sys.argv[2]
 for fname in sorted(os.listdir(src_dir)):
     if not fname.endswith(".md"):
         continue
     path = os.path.join(src_dir, fname)
+    if not os.path.isfile(path):
+        continue
     with open(path, "r", encoding="utf-8") as f:
         text = f.read()
 
@@ -28,16 +53,17 @@ for fname in sorted(os.listdir(src_dir)):
         fm, body = m.group(1), m.group(2)
         for line in fm.splitlines():
             if line.startswith("name:"):
-                name = line.split(":", 1)[1].strip().strip('"').strip("'")
+                name = unquote(line.split(":", 1)[1])
             elif line.startswith("description:"):
-                desc = line.split(":", 1)[1].strip().strip('"').strip("'")
+                desc = unquote(line.split(":", 1)[1])
 
     toml_name = name.replace("-", "_") + ".toml"
     out_path = os.path.join(dst_dir, toml_name)
-    escaped_body = body.strip().replace('"""', '\\"\\"\\"')
-    escaped_desc = desc.replace('"', '\\"')
+    escaped_name = escape_basic(name)
+    escaped_desc = escape_basic(desc)
+    escaped_body = escape_multiline(body.strip())
     content = (
-        f'name = "{name}"\n'
+        f'name = "{escaped_name}"\n'
         f'description = "{escaped_desc}"\n'
         f'developer_instructions = """\n{escaped_body}\n"""\n'
     )

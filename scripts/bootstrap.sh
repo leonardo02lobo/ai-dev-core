@@ -6,14 +6,18 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CORE_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-LANG=""
+TARGET_LANG=""
 FRESH_GIT=false
 INIT_ARGS=("--copy")
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --lang)
-      LANG="$2"
+      if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
+        echo "!! Falta valor para --lang (disponibles: node, python, java)" >&2
+        exit 1
+      fi
+      TARGET_LANG="$2"
       shift 2
       ;;
     --fresh-git)
@@ -21,12 +25,24 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --profile)
+      if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
+        echo "!! Falta valor para --profile (válidos: web, backend, e2e, security, multi-repo)" >&2
+        exit 1
+      fi
       INIT_ARGS+=("--profile" "$2")
       shift 2
+      ;;
+    --copy|--dry-run)
+      INIT_ARGS+=("$1")
+      shift
       ;;
     -h|--help)
       echo "Uso: ./scripts/bootstrap.sh [--lang node|python|java] [--profile web|backend|e2e|security|multi-repo] [--fresh-git]"
       exit 0
+      ;;
+    -*)
+      echo "!! Opción desconocida: $1" >&2
+      exit 1
       ;;
     *)
       INIT_ARGS+=("$1")
@@ -38,13 +54,13 @@ done
 echo ">> Preparando proyecto en: $(pwd)"
 
 # 1. Instalar Dockerfile del lenguaje elegido si se indicó --lang
-if [[ -n "$LANG" ]]; then
-  DOCKERFILE_SRC="$CORE_ROOT/docker/Dockerfile.$LANG"
+if [[ -n "$TARGET_LANG" ]]; then
+  DOCKERFILE_SRC="$CORE_ROOT/docker/Dockerfile.$TARGET_LANG"
   if [[ -f "$DOCKERFILE_SRC" ]]; then
     cp "$DOCKERFILE_SRC" "$CORE_ROOT/Dockerfile"
-    echo ">> Dockerfile configurado para lenguaje: $LANG"
+    echo ">> Dockerfile configurado para lenguaje: $TARGET_LANG"
   else
-    echo "!! No existe docker/Dockerfile.$LANG (disponibles: node, python, java)" >&2
+    echo "!! No existe docker/Dockerfile.$TARGET_LANG (disponibles: node, python, java)" >&2
     exit 1
   fi
 fi
@@ -53,7 +69,7 @@ fi
 bash "$CORE_ROOT/scripts/ai-init.sh" "$CORE_ROOT" "${INIT_ARGS[@]}"
 
 # 3. Reiniciar historial Git si se pidió --fresh-git (ideal al clonar como starter)
-if $FRESH_GIT; then
+if [[ "$FRESH_GIT" == true ]]; then
   rm -rf "$CORE_ROOT/.git"
   git -C "$CORE_ROOT" init -q
   git -C "$CORE_ROOT" checkout -b main 2>/dev/null || true
