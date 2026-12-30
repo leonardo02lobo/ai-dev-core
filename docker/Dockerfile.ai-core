@@ -103,7 +103,8 @@ COPY scripts/ /opt/ai-dev-core/scripts/
 RUN chmod +x /opt/ai-dev-core/scripts/*.sh /opt/ai-dev-core/core/hooks/* \
     && printf '#!/usr/bin/env bash\nexec /opt/ai-dev-core/scripts/ai-init.sh "$@"\n' > /usr/local/bin/ai-init \
     && printf '#!/usr/bin/env bash\nexec /opt/ai-dev-core/scripts/ai-sync.sh "$@"\n' > /usr/local/bin/ai-sync \
-    && chmod +x /usr/local/bin/ai-init /usr/local/bin/ai-sync
+    && printf '#!/usr/bin/env bash\nexec /opt/ai-dev-core/scripts/ai-doctor.sh "$@"\n' > /usr/local/bin/ai-doctor \
+    && chmod +x /usr/local/bin/ai-init /usr/local/bin/ai-sync /usr/local/bin/ai-doctor
 
 # 8. Configuración global por defecto para Claude / Codex dentro del contenedor
 RUN mkdir -p /root/.claude /root/.codex \
@@ -129,6 +130,7 @@ RUN set -euo pipefail \
     && trivy --version \
     && codebase-memory-mcp --version \
     && ai-init --help >/dev/null \
+    && ai-doctor --help >/dev/null \
     && test -x /usr/local/bin/ai-sync
 
 ENV AI_DEV_CORE_HOME=/opt/ai-dev-core

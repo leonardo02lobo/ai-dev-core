@@ -3,6 +3,14 @@ set -euo pipefail
 
 # ai-sync.sh — Convierte agentes Markdown (.md) a formato TOML (.toml) para Codex
 # Evita mantener dos definiciones manuales por agente.
+# Uso: ai-sync [dir_origen] [dir_destino]
+
+case "${1:-}" in
+  -h|--help)
+    echo "Uso: ai-sync [dir_origen] [dir_destino]"
+    exit 0
+    ;;
+esac
 
 SRC_DIR="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/core/agents}"
 DST_DIR="${2:-$SRC_DIR}"
@@ -56,6 +64,13 @@ for fname in sorted(os.listdir(src_dir)):
                 name = unquote(line.split(":", 1)[1])
             elif line.startswith("description:"):
                 desc = unquote(line.split(":", 1)[1])
+
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", name) or name in (".", "..") or ".." in name:
+        print(
+            f"!! Nombre de agente inválido en {fname}: {name!r} (permitido: ^[A-Za-z0-9._-]+$ sin '..')",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
     toml_name = name.replace("-", "_") + ".toml"
     out_path = os.path.join(dst_dir, toml_name)

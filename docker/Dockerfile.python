@@ -5,6 +5,6 @@ FROM ai-dev-core:latest
 ARG PYTHON_TOOLS="ruff pytest mypy"
 
 # hadolint ignore=SC2086
-RUN for tool in ${PYTHON_TOOLS}; do uv tool install "${tool}"; done
+RUN set -e; for tool in ${PYTHON_TOOLS}; do uv tool install "${tool}"; done
 
 WORKDIR /workspace

@@ -41,11 +41,12 @@ ai-dev-core/
 │   ├── AGENTS.template.md      # Plantilla estándar AGENTS.md
 │   └── devcontainer.json       # Soporte opcional para VS Code / Cursor Dev Containers
 ├── scripts/
+│   ├── ai-doctor.sh            # Diagnóstico del entorno local o proyecto inicializado
 │   ├── ai-init.sh              # Inicializa cualquier proyecto desde core/
 │   ├── ai-sync.sh              # Sincroniza/compila agentes .md -> .toml (Codex)
 │   ├── bootstrap.sh            # Convierte un clone en un proyecto nuevo (--fresh-git)
 │   └── lint.sh                 # Validación estática local y en CI
-└── tests/                      # Tests automatizados de CLI, init, bootstrap y sync
+└── tests/                      # Tests automatizados de CLI, init, bootstrap, sync, doctor y static-validation
 ```
 
 ## Uso rápido desde GitHub

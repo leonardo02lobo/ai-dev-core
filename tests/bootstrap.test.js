@@ -251,4 +251,64 @@ describe("scripts/bootstrap.sh (isolated repo fixture clones)", () => {
       assert.equal(fs.existsSync(path.join(tmpDir, ".claude")), false);
     });
   });
+
+  it("--lang node --fresh-git --dry-run exits 0 without creating Dockerfile or destroying git history", async () => {
+    await withTempDir("ai-dev-core-bootstrap-dryrun-", async (tmpDir) => {
+      copyRepoFixture(tmpDir);
+
+      runGit(tmpDir, ["init"]);
+      runGit(tmpDir, ["checkout", "-b", "important-branch"]);
+      runGit(tmpDir, ["config", "user.name", "Test Runner"]);
+      runGit(tmpDir, ["config", "user.email", "test@example.com"]);
+      runGit(tmpDir, ["config", "commit.gpgsign", "false"]);
+      runGit(tmpDir, ["add", "package.json"]);
+      runGit(tmpDir, ["commit", "-m", "Preserve this commit"]);
+
+      assert.equal(runGit(tmpDir, ["rev-list", "--all", "--count"]), "1");
+      assert.equal(runGit(tmpDir, ["symbolic-ref", "--short", "HEAD"]), "important-branch");
+
+      const res = runIsolatedBootstrap(tmpDir, ["--lang", "node", "--fresh-git", "--dry-run"]);
+      assert.equal(res.status, 0, `stderr: ${res.stderr}`);
+      assert.ok(res.stdout.includes("[dry-run]"), `expected [dry-run] output, got:\n${res.stdout}`);
+      assert.equal(fs.existsSync(path.join(tmpDir, "Dockerfile")), false);
+      assert.equal(fs.existsSync(path.join(tmpDir, ".claude")), false);
+      assert.equal(runGit(tmpDir, ["rev-list", "--all", "--count"]), "1");
+      assert.equal(runGit(tmpDir, ["symbolic-ref", "--short", "HEAD"]), "important-branch");
+    });
+  });
+
+  it("exits 1 and does not create Dockerfile on disallowed --lang ai-core", async () => {
+    await withTempDir("ai-dev-core-bootstrap-lang-aicore-", async (tmpDir) => {
+      copyRepoFixture(tmpDir);
+
+      const res = runIsolatedBootstrap(tmpDir, ["--lang", "ai-core"]);
+      assert.equal(res.status, 1);
+      assert.ok(res.stderr.trim().length > 0, "expected error message on stderr");
+      assert.equal(fs.existsSync(path.join(tmpDir, "Dockerfile")), false);
+    });
+  });
+
+  it("validates --profile upfront before creating Dockerfile on --lang node --profile bogus", async () => {
+    await withTempDir("ai-dev-core-bootstrap-lang-bogus-profile-", async (tmpDir) => {
+      copyRepoFixture(tmpDir);
+
+      const res = runIsolatedBootstrap(tmpDir, ["--lang", "node", "--profile", "bogus"]);
+      assert.equal(res.status, 1);
+      assert.ok(res.stderr.trim().length > 0, "expected error message on stderr");
+      assert.equal(fs.existsSync(path.join(tmpDir, "Dockerfile")), false);
+      assert.equal(fs.existsSync(path.join(tmpDir, ".claude")), false);
+    });
+  });
+
+  it("exits 1 and does not mutate files on unexpected positional argument", async () => {
+    await withTempDir("ai-dev-core-bootstrap-positional-", async (tmpDir) => {
+      copyRepoFixture(tmpDir);
+
+      const res = runIsolatedBootstrap(tmpDir, ["unexpected-dir"]);
+      assert.equal(res.status, 1);
+      assert.ok(res.stderr.trim().length > 0, "expected error message on stderr");
+      assert.equal(fs.existsSync(path.join(tmpDir, "Dockerfile")), false);
+      assert.equal(fs.existsSync(path.join(tmpDir, ".claude")), false);
+    });
+  });
 });

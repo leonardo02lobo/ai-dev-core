@@ -303,4 +303,49 @@ describe("ai-sync.sh and ai-dev-core sync", () => {
       }
     });
   });
+
+  it("prints usage and exits 0 for --help and -h (script and CLI)", () => {
+    const bashHelp = runBash(SYNC_SCRIPT, ["--help"]);
+    assert.equal(bashHelp.status, 0, `stderr: ${bashHelp.stderr}`);
+    assert.ok(bashHelp.stdout.includes("Uso:"), `expected usage output, got: ${bashHelp.stdout}`);
+
+    const bashShort = runBash(SYNC_SCRIPT, ["-h"]);
+    assert.equal(bashShort.status, 0, `stderr: ${bashShort.stderr}`);
+    assert.ok(bashShort.stdout.includes("Uso:"), `expected usage output, got: ${bashShort.stdout}`);
+
+    const cliHelp = runCli(["sync", "--help"]);
+    assert.equal(cliHelp.status, 0, `stderr: ${cliHelp.stderr}`);
+    assert.ok(cliHelp.stdout.includes("Uso:"), `expected usage output, got: ${cliHelp.stdout}`);
+  });
+
+  it("rejects path traversal and invalid frontmatter agent names with exit 1", async () => {
+    await withTempDir("ai-dev-core-sync-traversal-", (tmpDir) => {
+      const srcDir = path.join(tmpDir, "src");
+      const dstDir = path.join(tmpDir, "dst");
+      fs.mkdirSync(srcDir, { recursive: true });
+
+      fs.writeFileSync(
+        path.join(srcDir, "evil.md"),
+        [
+          "---",
+          "name: ../escaped",
+          "description: Path traversal test",
+          "---",
+          "",
+          "# Evil",
+        ].join("\n"),
+        "utf8"
+      );
+
+      const res = runBash(SYNC_SCRIPT, [srcDir, dstDir]);
+      assert.equal(res.status, 1);
+      assert.ok(res.stderr.trim().length > 0, "expected error message on stderr");
+      assert.ok(
+        !res.stderr.includes("Traceback"),
+        `Expected clean error without Python traceback, got: ${res.stderr}`
+      );
+      assert.equal(fs.existsSync(path.join(tmpDir, "escaped.toml")), false);
+      assert.deepEqual(fs.readdirSync(dstDir), []);
+    });
+  });
 });

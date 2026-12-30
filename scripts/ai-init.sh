@@ -176,7 +176,6 @@ for profile in "${PROFILES[@]}"; do
         link_or_copy "$skill" "$TARGET_DIR/.claude/skills/$name"
         link_or_copy "$skill" "$TARGET_DIR/.agents/skills/$name"
       done
-      MCP_SRC="$CORE_ROOT/core/mcp/mcp.e2e.json"
       link_or_copy "$CORE_ROOT/core/agents/qa-e2e.md" "$TARGET_DIR/.claude/agents/qa-e2e.md"
       ;;
     security)
@@ -197,7 +196,15 @@ link_or_copy "$MCP_SRC" "$TARGET_DIR/.mcp.json"
 
 # 3. Plantillas de documentación si no existen
 if [[ ! -f "$TARGET_DIR/CLAUDE.md" ]]; then
-  sed "s/{{PROJECT_NAME}}/${PROJECT_NAME}/g" "$CORE_ROOT/templates/CLAUDE.template.md" > "$TARGET_DIR/CLAUDE.md"
+  python3 -B - "$CORE_ROOT/templates/CLAUDE.template.md" "$TARGET_DIR/CLAUDE.md" "$PROJECT_NAME" << 'PY'
+import sys
+
+src, dst, project_name = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(src, "r", encoding="utf-8") as f:
+    content = f.read()
+with open(dst, "w", encoding="utf-8") as f:
+    f.write(content.replace("{{PROJECT_NAME}}", project_name))
+PY
 fi
 if [[ ! -f "$TARGET_DIR/AGENTS.md" ]]; then
   cp "$CORE_ROOT/templates/AGENTS.template.md" "$TARGET_DIR/AGENTS.md"

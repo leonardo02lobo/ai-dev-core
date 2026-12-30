@@ -30,9 +30,21 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+json_escape() {
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  s="${s//$'\n'/\\n}"
+  s="${s//$'\r'/\\r}"
+  s="${s//$'\t'/\\t}"
+  printf '%s' "$s"
+}
+
 if ! command -v python3 >/dev/null 2>&1; then
   if [[ "$JSON_MODE" == true ]]; then
-    printf '{"target":"%s","coreHome":"%s","ok":false,"summary":{"pass":0,"warn":0,"fail":1},"checks":[{"id":"runtime.python3","status":"fail","message":"python3 no está instalado o no está en PATH"}]}\n' "$TARGET_DIR" "$CORE_ROOT"
+    esc_target="$(json_escape "$TARGET_DIR")"
+    esc_core="$(json_escape "$CORE_ROOT")"
+    printf '{"target":"%s","coreHome":"%s","ok":false,"summary":{"pass":0,"warn":0,"fail":1},"checks":[{"id":"runtime.python3","status":"fail","message":"python3 no está instalado o no está en PATH"}]}\n' "$esc_target" "$esc_core"
   else
     echo "!! python3 no está instalado o no está en PATH" >&2
   fi
@@ -429,7 +441,7 @@ if os.path.exists(orch_dir) or os.path.islink(orch_dir):
             )
 
 # 13. project.playwright_mcp (advisory)
-pw_configs = sorted(glob.glob(os.path.join(target, "playwright.config.*")))
+pw_configs = sorted(glob.glob(os.path.join(glob.escape(target), "playwright.config.*")))
 if not pw_configs:
     add_check("project.playwright_mcp", "pass", "No se detectó configuración de Playwright")
 elif isinstance(mcp_servers, dict) and "playwright-test" in mcp_servers:
