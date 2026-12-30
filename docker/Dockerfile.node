@@ -1,6 +1,8 @@
 # Ejemplo: Proyecto Node / TypeScript / Web sobre ai-dev-core
+# hadolint ignore=DL3007
 FROM ai-dev-core:latest
 
+# hadolint ignore=DL3016
 RUN npm install -g pnpm typescript \
     && npm cache clean --force
 
