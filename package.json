@@ -5,6 +5,20 @@
   "bin": {
     "ai-dev-core": "./bin/ai-dev-core.js"
   },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "test:cli": "node --test tests/cli-init.test.js",
+    "test:bootstrap": "node --test tests/bootstrap.test.js",
+    "test:sync": "node --test tests/sync.test.js",
+    "test:doctor": "node --test tests/doctor.test.js",
+    "test:static": "node --test tests/static-validation.test.js",
+    "lint": "bash scripts/lint.sh",
+    "check": "npm run lint && npm test",
+    "doctor": "node bin/ai-dev-core.js doctor"
+  },
   "files": [
     "bin",
     "core",
