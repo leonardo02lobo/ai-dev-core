@@ -48,14 +48,25 @@ jobs:
           dockerfile: docker/Dockerfile.ai-core
           failure-threshold: warning
 
-      - name: Lint companion Dockerfiles with Hadolint
+      - name: Lint Dockerfile.python with Hadolint
         uses: hadolint/hadolint-action@v3.1.0
         with:
           config: .hadolint.yaml
-          dockerfile: >-
-            docker/Dockerfile.python
-            docker/Dockerfile.node
-            docker/Dockerfile.java
+          dockerfile: docker/Dockerfile.python
+          failure-threshold: error
+
+      - name: Lint Dockerfile.node with Hadolint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          config: .hadolint.yaml
+          dockerfile: docker/Dockerfile.node
+          failure-threshold: error
+
+      - name: Lint Dockerfile.java with Hadolint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          config: .hadolint.yaml
+          dockerfile: docker/Dockerfile.java
           failure-threshold: error
 
       - name: Validate docker-compose.base.yml
