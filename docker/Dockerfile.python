@@ -1,10 +1,10 @@
 # Ejemplo: Proyecto Python sobre ai-dev-core
+# hadolint ignore=DL3007
 FROM ai-dev-core:latest
 
 ARG PYTHON_TOOLS="ruff pytest mypy"
 
-RUN uv tool install ruff \
-    && uv tool install pytest \
-    && uv tool install mypy
+# hadolint ignore=SC2086
+RUN set -e; for tool in ${PYTHON_TOOLS}; do uv tool install "${tool}"; done
 
 WORKDIR /workspace

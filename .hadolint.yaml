@@ -1,0 +1,5 @@
+# Hadolint configuration for ai-dev-core
+# DL3008: Ubuntu apt package versions rotate rapidly on security mirrors; pinning causes brittle CI.
+# DL3007: Ignored inline in companion example Dockerfiles that intentionally reference local `ai-dev-core:latest`.
+ignored:
+  - DL3008

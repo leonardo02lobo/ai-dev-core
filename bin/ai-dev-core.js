@@ -12,15 +12,17 @@ const scriptMap = {
   init: path.join(rootDir, "scripts", "ai-init.sh"),
   bootstrap: path.join(rootDir, "scripts", "bootstrap.sh"),
   sync: path.join(rootDir, "scripts", "ai-sync.sh"),
+  doctor: path.join(rootDir, "scripts", "ai-doctor.sh"),
 };
 
 if (cmd === "-h" || cmd === "--help" || !scriptMap[cmd]) {
   console.log(`ai-dev-core CLI
 
 Uso:
-  ai-dev-core init [ruta] [--profile web|backend|e2e|security|multi-repo] [--copy]
+  ai-dev-core init [ruta] [--profile web|backend|e2e|security|multi-repo] [--copy] [--dry-run]
   ai-dev-core bootstrap [--lang node|python|java] [--profile ...] [--fresh-git]
   ai-dev-core sync [src_agents_dir] [dst_codex_dir]
+  ai-dev-core doctor [ruta] [--json]
 `);
   process.exit(cmd === "-h" || cmd === "--help" ? 0 : 1);
 }

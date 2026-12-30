@@ -1,11 +1,16 @@
 # syntax=docker/dockerfile:1
+ARG UV_VERSION=0.14.0
+FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
+
 FROM ubuntu:24.04
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG OPENSPEC_VERSION=1.6.0
 ARG CBM_VERSION=0.9.0
 ARG GITLEAKS_VERSION=8.24.2
-ARG TRIVY_VERSION=0.60.0
+ARG TRIVY_VERSION=0.77.0
 
 LABEL org.opencontainers.image.title="ai-dev-core" \
       org.opencontainers.image.description="Language-agnostic AI development environment (OpenSpec, Graphify, codebase-memory-mcp, Semgrep, Trivy, Gitleaks, AI CLIs)"
@@ -45,7 +50,7 @@ RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && rm -rf /var/lib/apt/lists/*
 
 # 4. uv (gestor rápido para herramientas Python aisladas: graphify, semgrep)
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+COPY --from=uv /uv /uvx /usr/local/bin/
 
 ENV UV_TOOL_BIN_DIR=/usr/local/bin \
     UV_TOOL_DIR=/opt/uv-tools \
@@ -57,19 +62,38 @@ RUN npm install -g "@fission-ai/openspec@${OPENSPEC_VERSION}" \
     && uv tool install semgrep \
     && npm cache clean --force
 
-# 6. Binarios de seguridad y grafo: Trivy, Gitleaks, codebase-memory-mcp
-RUN ARCH="$(dpkg --print-architecture)" \
+# 6. Binarios de seguridad y grafo: Gitleaks, Trivy, codebase-memory-mcp (con verificación SHA-256)
+RUN set -euo pipefail \
+    && ARCH="$(dpkg --print-architecture)" \
     && case "${ARCH}" in \
-         amd64) GO_ARCH="amd64"; TRIVY_ARCH="64bit"; CBM_ARCH="x86_64" ;; \
-         arm64) GO_ARCH="arm64"; TRIVY_ARCH="ARM64"; CBM_ARCH="arm64" ;; \
-         *) echo "Unsupported arch: ${ARCH}" && exit 1 ;; \
+         amd64) GITLEAKS_ARCH="x64"; TRIVY_ARCH="64bit"; CBM_ARCH="amd64" ;; \
+         arm64) GITLEAKS_ARCH="arm64"; TRIVY_ARCH="ARM64"; CBM_ARCH="arm64" ;; \
+         *) echo "Unsupported arch: ${ARCH}" >&2 && exit 1 ;; \
        esac \
-    && curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${GO_ARCH}.tar.gz" \
-       | tar -xz -C /usr/local/bin gitleaks \
-    && curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-${TRIVY_ARCH}.tar.gz" \
-       | tar -xz -C /usr/local/bin trivy \
-    && (curl -fsSL "https://github.com/DeusData/codebase-memory-mcp/releases/download/v${CBM_VERSION}/codebase-memory-mcp-linux-${CBM_ARCH}.tar.gz" \
-       | tar -xz -C /usr/local/bin codebase-memory-mcp || true)
+    && TMP_DIR="$(mktemp -d)" \
+    && trap 'rm -rf "${TMP_DIR}"' EXIT \
+    && GITLEAKS_TAR="gitleaks_${GITLEAKS_VERSION}_linux_${GITLEAKS_ARCH}.tar.gz" \
+    && curl -fsSL -o "${TMP_DIR}/${GITLEAKS_TAR}" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${GITLEAKS_TAR}" \
+    && curl -fsSL -o "${TMP_DIR}/gitleaks_checksums.txt" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_checksums.txt" \
+    && grep -E "[[:space:]]${GITLEAKS_TAR}$" "${TMP_DIR}/gitleaks_checksums.txt" \
+       | awk -v dir="${TMP_DIR}" '{print $1 "  " dir "/" $2}' \
+       | sha256sum -c - \
+    && tar -xzf "${TMP_DIR}/${GITLEAKS_TAR}" -C /usr/local/bin gitleaks \
+    && TRIVY_TAR="trivy_${TRIVY_VERSION}_Linux-${TRIVY_ARCH}.tar.gz" \
+    && curl -fsSL -o "${TMP_DIR}/${TRIVY_TAR}" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${TRIVY_TAR}" \
+    && curl -fsSL -o "${TMP_DIR}/trivy_checksums.txt" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_checksums.txt" \
+    && grep -E "[[:space:]]${TRIVY_TAR}$" "${TMP_DIR}/trivy_checksums.txt" \
+       | awk -v dir="${TMP_DIR}" '{print $1 "  " dir "/" $2}' \
+       | sha256sum -c - \
+    && tar -xzf "${TMP_DIR}/${TRIVY_TAR}" -C /usr/local/bin trivy \
+    && CBM_TAR="codebase-memory-mcp-linux-${CBM_ARCH}.tar.gz" \
+    && curl -fsSL -o "${TMP_DIR}/${CBM_TAR}" "https://github.com/DeusData/codebase-memory-mcp/releases/download/v${CBM_VERSION}/${CBM_TAR}" \
+    && curl -fsSL -o "${TMP_DIR}/cbm_checksums.txt" "https://github.com/DeusData/codebase-memory-mcp/releases/download/v${CBM_VERSION}/checksums.txt" \
+    && grep -E "[[:space:]]${CBM_TAR}$" "${TMP_DIR}/cbm_checksums.txt" \
+       | awk -v dir="${TMP_DIR}" '{print $1 "  " dir "/" $2}' \
+       | sha256sum -c - \
+    && tar -xzf "${TMP_DIR}/${CBM_TAR}" -C /usr/local/bin codebase-memory-mcp \
+    && chmod +x /usr/local/bin/gitleaks /usr/local/bin/trivy /usr/local/bin/codebase-memory-mcp
 
 # 7. Incrustar el núcleo de skills, agentes, hooks, MCPs y scripts
 COPY core/ /opt/ai-dev-core/core/
@@ -77,8 +101,10 @@ COPY templates/ /opt/ai-dev-core/templates/
 COPY scripts/ /opt/ai-dev-core/scripts/
 
 RUN chmod +x /opt/ai-dev-core/scripts/*.sh /opt/ai-dev-core/core/hooks/* \
-    && ln -sf /opt/ai-dev-core/scripts/ai-init.sh /usr/local/bin/ai-init \
-    && ln -sf /opt/ai-dev-core/scripts/ai-sync.sh /usr/local/bin/ai-sync
+    && printf '#!/usr/bin/env bash\nexec /opt/ai-dev-core/scripts/ai-init.sh "$@"\n' > /usr/local/bin/ai-init \
+    && printf '#!/usr/bin/env bash\nexec /opt/ai-dev-core/scripts/ai-sync.sh "$@"\n' > /usr/local/bin/ai-sync \
+    && printf '#!/usr/bin/env bash\nexec /opt/ai-dev-core/scripts/ai-doctor.sh "$@"\n' > /usr/local/bin/ai-doctor \
+    && chmod +x /usr/local/bin/ai-init /usr/local/bin/ai-sync /usr/local/bin/ai-doctor
 
 # 8. Configuración global por defecto para Claude / Codex dentro del contenedor
 RUN mkdir -p /root/.claude /root/.codex \
@@ -86,7 +112,35 @@ RUN mkdir -p /root/.claude /root/.codex \
     && ln -sfn /opt/ai-dev-core/core/mcp/mcp.base.json /root/.claude/.mcp.json \
     && cp /opt/ai-dev-core/templates/AGENTS.template.md /root/.codex/AGENTS.md
 
+# 9. Verificación en tiempo de build (falla rápido si falta algún binario o script)
+RUN set -euo pipefail \
+    && git --version \
+    && rg --version \
+    && fd --version \
+    && jq --version \
+    && gh --version \
+    && node --version \
+    && npm --version \
+    && python3 --version \
+    && uv --version \
+    && openspec --version \
+    && graphify --help >/dev/null \
+    && semgrep --version \
+    && gitleaks version \
+    && trivy --version \
+    && codebase-memory-mcp --version \
+    && ai-init --help >/dev/null \
+    && ai-doctor --help >/dev/null \
+    && test -x /usr/local/bin/ai-sync
+
 ENV AI_DEV_CORE_HOME=/opt/ai-dev-core
 WORKDIR /workspace
+
+HEALTHCHECK --interval=60s --timeout=5s --start-period=5s --retries=3 \
+  CMD test -x /usr/local/bin/codebase-memory-mcp \
+   && test -x /usr/local/bin/gitleaks \
+   && test -x /usr/local/bin/trivy \
+   && command -v openspec >/dev/null \
+   && command -v ai-init >/dev/null
 
 CMD ["/bin/bash"]

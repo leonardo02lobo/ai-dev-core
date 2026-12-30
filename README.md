@@ -1,5 +1,7 @@
 # ai-dev-core
 
+[![CI](https://github.com/leonardo02lobo/ai-dev-core/actions/workflows/ci.yml/badge.svg)](https://github.com/leonardo02lobo/ai-dev-core/actions/workflows/ci.yml)
+
 Repositorio genérico para incrustar todo tu ecosistema de desarrollo asistido por IA (**OpenSpec**, **Graphify**, **codebase-memory-mcp**, **Cyber-Neo / Semgrep / Trivy / Gitleaks**, **Playwright MCP**, **skills de arquitectura con Mermaid**, **agentes por rol** y **orquestación multi-repo**) dentro de Docker y una única fuente de verdad reutilizable.
 
 El objetivo es que en cada proyecto nuevo **solo tengas que instalar o elegir el lenguaje de programación** y arrancar con `/opsx:explore`, sin volver a copiar `.claude/`, `.agents/`, `.codex/`, skills ni herramientas de análisis.
@@ -8,6 +10,10 @@ El objetivo es que en cada proyecto nuevo **solo tengas que instalar o elegir el
 
 ```text
 ai-dev-core/
+├── .github/
+│   └── workflows/
+│       └── ci.yml              # CI: lint estático, tests y build/smoke de Docker
+├── .hadolint.yaml              # Reglas de linting para Dockerfiles
 ├── bin/
 │   └── ai-dev-core.js          # CLI instalable vía npm/npx desde GitHub
 ├── package.json                # Paquete @leonardo02lobo/ai-dev-core
@@ -20,7 +26,7 @@ ai-dev-core/
 ├── core/
 │   ├── skills/                 # Skills consolidados por categoría (24 skills)
 │   │   ├── architecture/       # architecture-planning (Mermaid + diseño)
-│   │   ├── workflow/           # openspec-*, opsx/, multi-agent-orchestration
+│   │   ├── workflow/           # openspec-*, commands/opsx/, multi-agent-orchestration
 │   │   ├── intelligence/       # graphify, codebase-memory
 │   │   ├── security/           # cyber-neo, security-audit-planning
 │   │   ├── frontend/           # frontend-architecture, frontend-design, production-ui-rules, web-quality-audit, a11y, seo, etc.
@@ -34,10 +40,13 @@ ai-dev-core/
 │   ├── CLAUDE.template.md      # Plantilla corta de proyecto
 │   ├── AGENTS.template.md      # Plantilla estándar AGENTS.md
 │   └── devcontainer.json       # Soporte opcional para VS Code / Cursor Dev Containers
-└── scripts/
-    ├── ai-init.sh              # Inicializa cualquier proyecto desde core/
-    ├── ai-sync.sh              # Sincroniza/compila agentes .md -> .toml (Codex)
-    └── bootstrap.sh            # Convierte un clone en un proyecto nuevo (--fresh-git)
+├── scripts/
+│   ├── ai-doctor.sh            # Diagnóstico del entorno local o proyecto inicializado
+│   ├── ai-init.sh              # Inicializa cualquier proyecto desde core/
+│   ├── ai-sync.sh              # Sincroniza/compila agentes .md -> .toml (Codex)
+│   ├── bootstrap.sh            # Convierte un clone en un proyecto nuevo (--fresh-git)
+│   └── lint.sh                 # Validación estática local y en CI
+└── tests/                      # Tests automatizados de CLI, init, bootstrap, sync, doctor y static-validation
 ```
 
 ## Uso rápido desde GitHub
@@ -80,6 +89,25 @@ flowchart TD
     E -->|Hallazgos| D
     E -->|Todo en verde| F["6. PR + Merge + /opsx:archive<br/>Actualiza openspec/specs/"]
 ```
+
+## Tests, Diagnóstico y CI
+
+El repositorio incluye validación automatizada sin dependencias npm externas (usa `node --test`, `bash -n`, `python3` y herramientas estándar):
+
+```bash
+npm test              # Tests unitarios y de integración (init, bootstrap, sync, doctor) en directorios temporales
+npm run lint          # Análisis estático (bash -n, node --check, sintaxis Python, JSON, frontmatter + shellcheck/hadolint si están instalados)
+npm run check         # Ejecuta lint + test
+ai-dev-core doctor    # Verifica el estado del entorno local o de un proyecto inicializado
+```
+
+### Integración Continua (GitHub Actions)
+
+Cada `push` y `pull_request` hacia `main` / `master` ejecuta [`.github/workflows/ci.yml`](.github/workflows/ci.yml) con tres jobs:
+
+1. **`static-checks`**: `npm run lint`, `shellcheck` en modo estricto (`-S style`), `hadolint` sobre los Dockerfiles y validación de `docker/docker-compose.base.yml`.
+2. **`test`**: ejecuta `npm test` en matriz Node 20 y Node 22 (con Python 3.12 para validar los `.toml` generados por `ai-sync.sh`).
+3. **`docker-build`**: construye `docker/Dockerfile.ai-core` con caché Buildx y ejecuta un smoke test dentro del contenedor verificando `codebase-memory-mcp`, `gitleaks`, `trivy`, `openspec`, `semgrep`, `graphify` y `ai-init`.
 
 ## Convenciones de Git
 
