@@ -9,6 +9,13 @@
 - Todo cambio no trivial inicia con una propuesta en `openspec/` (`/opsx:propose`).
 - Sigue las tareas en `tasks.md` y verifica tests/linter antes de archivar.
 
+## Documentación Post-Implementación (Obsidian, Graphify, README y Licencias)
+- Tras cada nueva implementación o mejora, actualiza:
+  1. **Obsidian:** documenta el cambio siguiendo las skills y reglas del vault (`wiki-mode`, `tag-taxonomy`, `obsidian-markdown`, `wiki-lint`, `cross-linker`).
+  2. **Graphify:** actualiza el grafo si existe `graphify-out/`.
+  3. **Documentación, `README.md` y Licencias:** mantén al día la documentación técnica, el `README.md` y las atribuciones/licencias aplicables.
+- **Verificación obligatoria (no asumir):** si el proyecto/entorno no tiene Obsidian (MCP `obsidian` / `obsidian-cli` / vault configurado) o no tiene las skills de Obsidian instaladas, **pregunta explícitamente al usuario** si desea configurar o realizar esa documentación antes de suponer que sí o inventar rutas.
+
 ## Seguridad (`cyber-neo`)
 - No expongas secretos ni credenciales en código o logs.
 - Ejecuta `/cyber-neo .` (o `semgrep` / `trivy` / `gitleaks`) antes de cerrar cambios críticos.
